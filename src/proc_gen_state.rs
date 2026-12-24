@@ -7,8 +7,9 @@ use wgpu::{
 };
 use winit::{
     application::ApplicationHandler,
+    dpi::PhysicalPosition,
     event::*,
-    event_loop::{ActiveEventLoop, EventLoop},
+    event_loop::{self, ActiveEventLoop, EventLoop},
     keyboard::{KeyCode, PhysicalKey},
     window::Window,
 };
@@ -20,6 +21,7 @@ pub struct State {
     config: wgpu::SurfaceConfiguration,
     is_surface_configured: bool,
     window: Arc<Window>,
+    clear_color: wgpu::Color,
 }
 
 impl State {
@@ -77,6 +79,13 @@ impl State {
             color_space: wgpu::SurfaceColorSpace::Auto,
         };
 
+        let clear_color = wgpu::Color {
+            r: 0.1,
+            g: 0.2,
+            b: 0.3,
+            a: 1.0,
+        };
+
         Ok(Self {
             surface,
             device,
@@ -84,6 +93,7 @@ impl State {
             config,
             is_surface_configured: false,
             window,
+            clear_color,
         })
     }
 
@@ -102,6 +112,11 @@ impl State {
             (KeyCode::Escape, true) => event_loop.exit(),
             _ => {}
         }
+    }
+
+    pub fn handle_mouse_moved(&mut self, x: f64, y: f64) {
+        self.clear_color.r = x / self.config.width as f64;
+        self.clear_color.b = y / self.config.height as f64;
     }
 
     pub fn render(&mut self) -> anyhow::Result<()> {
@@ -146,12 +161,7 @@ impl State {
                     resolve_target: None,
                     depth_slice: None,
                     ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color {
-                            r: 0.1,
-                            g: 0.2,
-                            b: 0.3,
-                            a: 1.0,
-                        }),
+                        load: wgpu::LoadOp::Clear(self.clear_color),
                         store: wgpu::StoreOp::Store,
                     },
                 })],
