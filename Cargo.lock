@@ -1434,6 +1434,7 @@ name = "procedural_gen_map_pg"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "bytemuck",
  "env_logger",
  "log",
  "pollster",

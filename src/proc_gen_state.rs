@@ -1,10 +1,6 @@
 use std::{any, sync::Arc};
 
-use wgpu::{
-    InstanceDescriptor,
-    naga::compact::KeepUnused::No,
-    wgc::device::{self, queue},
-};
+use wgpu::{InstanceDescriptor, util::DeviceExt};
 use winit::{
     application::ApplicationHandler,
     dpi::PhysicalPosition,
@@ -14,6 +10,11 @@ use winit::{
     window::Window,
 };
 
+pub mod vertex;
+
+use vertex::VERTICES;
+use vertex::Vertex;
+
 pub struct State {
     surface: wgpu::Surface<'static>,
     device: wgpu::Device,
@@ -21,8 +22,9 @@ pub struct State {
     config: wgpu::SurfaceConfiguration,
     is_surface_configured: bool,
     window: Arc<Window>,
-    clear_color: wgpu::Color,
     render_pipeline: wgpu::RenderPipeline,
+    vertex_buffer: wgpu::Buffer,
+    num_vertices: u32,
 }
 
 impl State {
@@ -80,13 +82,6 @@ impl State {
             color_space: wgpu::SurfaceColorSpace::Auto,
         };
 
-        let clear_color = wgpu::Color {
-            r: 0.1,
-            g: 0.2,
-            b: 0.3,
-            a: 1.0,
-        };
-
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Shader"),
             source: wgpu::ShaderSource::Wgsl(include_str!("shader.wgsl").into()),
@@ -105,7 +100,7 @@ impl State {
             vertex: wgpu::VertexState {
                 module: &shader,
                 entry_point: Some("vs_main"),
-                buffers: &[],
+                buffers: &[Some(Vertex::desc())],
                 compilation_options: wgpu::PipelineCompilationOptions::default(),
             },
             fragment: Some(wgpu::FragmentState {
@@ -137,6 +132,14 @@ impl State {
             cache: None,
         });
 
+        let vertex_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("Vertex Buffer"),
+            contents: bytemuck::cast_slice(VERTICES),
+            usage: wgpu::BufferUsages::VERTEX,
+        });
+
+        let num_vertices = VERTICES.len() as u32;
+
         Ok(Self {
             surface,
             device,
@@ -144,8 +147,9 @@ impl State {
             config,
             is_surface_configured: false,
             window,
-            clear_color,
             render_pipeline,
+            vertex_buffer,
+            num_vertices,
         })
     }
 
@@ -166,10 +170,7 @@ impl State {
         }
     }
 
-    pub fn handle_mouse_moved(&mut self, x: f64, y: f64) {
-        self.clear_color.r = x / self.config.width as f64;
-        self.clear_color.b = y / self.config.height as f64;
-    }
+    pub fn handle_mouse_moved(&mut self, _x: f64, _y: f64) {}
 
     pub fn render(&mut self) -> anyhow::Result<()> {
         self.window.request_redraw();
@@ -213,7 +214,12 @@ impl State {
                     resolve_target: None,
                     depth_slice: None,
                     ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(self.clear_color),
+                        load: wgpu::LoadOp::Clear(wgpu::Color {
+                            r: 0.1,
+                            g: 0.2,
+                            b: 0.3,
+                            a: 1.0,
+                        }),
                         store: wgpu::StoreOp::Store,
                     },
                 })],
@@ -224,7 +230,8 @@ impl State {
             });
 
             render_pass.set_pipeline(&self.render_pipeline);
-            render_pass.draw(0..3, 0..1);
+            render_pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
+            render_pass.draw(0..self.num_vertices, 0..1);
         }
 
         self.queue.submit(std::iter::once(encoder.finish()));
