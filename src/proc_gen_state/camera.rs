@@ -1,5 +1,5 @@
 use cgmath::{InnerSpace, Point3, SquareMatrix, Vector3, Vector4};
-use winit::keyboard::KeyCode;
+use winit::{event::DeviceEvent::Key, keyboard::KeyCode};
 
 use crate::proc_gen_state::camera;
 
@@ -33,6 +33,12 @@ pub struct CameraController {
     is_backward_pressed: bool,
     is_left_pressed: bool,
     is_right_pressed: bool,
+    is_up_pressed: bool,
+    is_down_pressed: bool,
+    is_right_rot_pressed: bool,
+    is_left_rot_pressed: bool,
+    is_up_rot_pressed: bool,
+    is_down_rot_pressed: bool,
 }
 
 impl Camera {
@@ -83,25 +89,55 @@ impl CameraController {
             is_backward_pressed: false,
             is_left_pressed: false,
             is_right_pressed: false,
+            is_up_pressed: false,
+            is_down_pressed: false,
+            is_up_rot_pressed: false,
+            is_down_rot_pressed: false,
+            is_right_rot_pressed: false,
+            is_left_rot_pressed: false,
         }
     }
 
     pub fn handle_key(&mut self, code: KeyCode, is_pressed: bool) -> bool {
         match code {
-            KeyCode::KeyW | KeyCode::ArrowUp => {
+            KeyCode::KeyW => {
                 self.is_forward_pressed = is_pressed;
                 true
             }
-            KeyCode::KeyS | KeyCode::ArrowDown => {
+            KeyCode::KeyS => {
                 self.is_backward_pressed = is_pressed;
                 true
             }
-            KeyCode::KeyA | KeyCode::ArrowLeft => {
+            KeyCode::KeyA => {
                 self.is_left_pressed = is_pressed;
                 true
             }
-            KeyCode::KeyD | KeyCode::ArrowRight => {
+            KeyCode::KeyD => {
                 self.is_right_pressed = is_pressed;
+                true
+            }
+            KeyCode::KeyQ => {
+                self.is_up_pressed = is_pressed;
+                true
+            }
+            KeyCode::KeyE => {
+                self.is_down_pressed = is_pressed;
+                true
+            }
+            KeyCode::ArrowUp => {
+                self.is_up_rot_pressed = is_pressed;
+                true
+            }
+            KeyCode::ArrowDown => {
+                self.is_down_rot_pressed = is_pressed;
+                true
+            }
+            KeyCode::ArrowLeft => {
+                self.is_left_rot_pressed = is_pressed;
+                true
+            }
+            KeyCode::ArrowRight => {
+                self.is_right_rot_pressed = is_pressed;
                 true
             }
             _ => false,
@@ -124,12 +160,42 @@ impl CameraController {
 
         let forward = camera.target - camera.eye;
         let forward_mag = forward.magnitude();
+        let cur_pos = camera.target;
+
+        if self.is_right_rot_pressed {
+            camera.eye = cur_pos - (forward + right * self.speed).normalize() * forward_mag;
+        }
+        if self.is_left_rot_pressed {
+            camera.eye = cur_pos - (forward - right * self.speed).normalize() * forward_mag;
+        }
+        if self.is_up_rot_pressed {
+            camera.eye = cur_pos - (forward - camera.up * self.speed).normalize() * forward_mag;
+        }
+        if self.is_down_rot_pressed {
+            camera.eye = cur_pos - (forward + camera.up * self.speed).normalize() * forward_mag;
+        }
+
+        let forward = camera.target - camera.eye;
+        let forward_norm = forward.normalize();
+        let forward_mag = forward.magnitude();
+        let right = forward_norm.cross(camera.up);
+        let translate_mag = forward_mag * 0.001;
 
         if self.is_right_pressed {
-            camera.eye = camera.target - (forward + right * self.speed).normalize() * forward_mag;
+            camera.eye += (right * self.speed).normalize() * translate_mag;
+            camera.target += (right * self.speed).normalize() * translate_mag;
         }
         if self.is_left_pressed {
-            camera.eye = camera.target - (forward - right * self.speed).normalize() * forward_mag;
+            camera.eye -= (right * self.speed).normalize() * translate_mag;
+            camera.target -= (right * self.speed).normalize() * translate_mag;
+        }
+        if self.is_up_pressed {
+            camera.eye += (camera.up * self.speed).normalize() * translate_mag;
+            camera.target += (camera.up * self.speed).normalize() * translate_mag;
+        }
+        if self.is_down_pressed {
+            camera.eye -= (camera.up * self.speed).normalize() * translate_mag;
+            camera.target -= (camera.up * self.speed).normalize() * translate_mag;
         }
     }
 }

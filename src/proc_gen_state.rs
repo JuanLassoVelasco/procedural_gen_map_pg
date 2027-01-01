@@ -1,19 +1,7 @@
-use std::{any, sync::Arc};
+use std::sync::Arc;
 
-use image::GenericImageView;
-use wgpu::{
-    InstanceDescriptor,
-    naga::{BuiltIn::Position, compact::KeepUnused::No},
-    util::DeviceExt,
-};
-use winit::{
-    application::ApplicationHandler,
-    dpi::PhysicalPosition,
-    event::*,
-    event_loop::{self, ActiveEventLoop, EventLoop},
-    keyboard::{KeyCode, PhysicalKey},
-    window::Window,
-};
+use wgpu::{InstanceDescriptor, util::DeviceExt};
+use winit::{event_loop::ActiveEventLoop, keyboard::KeyCode, window::Window};
 
 pub mod camera;
 pub mod instance;
@@ -21,7 +9,7 @@ pub mod texture;
 pub mod vertex;
 
 use camera::{Camera, CameraController, CameraUniform};
-use cgmath::{Vector3, prelude::*};
+use cgmath::prelude::*;
 use instance::Instance;
 use vertex::{INDICES, VERTICES, Vertex};
 

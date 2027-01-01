@@ -1,15 +1,10 @@
-use std::{any, sync::Arc};
+use std::sync::Arc;
 
-use wgpu::{
-    InstanceDescriptor,
-    naga::compact::KeepUnused::No,
-    wgc::device::{self, queue},
-};
 use winit::{
     application::ApplicationHandler,
     event::*,
     event_loop::{ActiveEventLoop, EventLoop},
-    keyboard::{KeyCode, PhysicalKey},
+    keyboard::PhysicalKey,
     window::Window,
 };
 
